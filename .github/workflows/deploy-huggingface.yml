@@ -3,6 +3,7 @@
 #   HF_TOKEN       Hugging Face token with Write permission (required)
 #   GROQ_API_KEY   Groq API key for companion replies and pre-visit summaries
 #   MITRAMIND_ADMIN_EMAIL, MITRAMIND_ADMIN_PASSWORD   optional superuser login for /admin
+# Or put both keys in one MITRA_MIND_DEPLOYMENT secret: the hf_... and gsk_... keys are picked out of it.
 name: Deploy to Hugging Face
 
 on:
@@ -19,18 +20,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      MITRAMIND_LLM_KEY: ${{ secrets.GROQ_API_KEY }}
       MITRAMIND_ADMIN_EMAIL: ${{ secrets.MITRAMIND_ADMIN_EMAIL }}
       MITRAMIND_ADMIN_PASSWORD: ${{ secrets.MITRAMIND_ADMIN_PASSWORD }}
       MITRAMIND_CHAT_LLM: openai:openai/gpt-oss-120b@https://api.groq.com/openai/v1
       SPACE_NAME: mitramind
     steps:
-      - name: Check the Hugging Face token is set
-        if: env.HF_TOKEN == ''
+      - name: Read the keys
+        env:
+          HF_SECRET: ${{ secrets.HF_TOKEN }}
+          GROQ_SECRET: ${{ secrets.GROQ_API_KEY }}
+          COMBINED: ${{ secrets.MITRA_MIND_DEPLOYMENT }}
         run: |
-          echo "::error::Add an HF_TOKEN secret (Settings > Secrets and variables > Actions), then re-run this workflow."
-          exit 1
+          hf="$HF_SECRET"
+          if [ -z "$hf" ]; then
+            hf=$(printf '%s' "$COMBINED" | grep -oE 'hf_[A-Za-z0-9]+' | head -n 1 || true)
+            [ -n "$hf" ] && echo "Hugging Face token: taken from MITRA_MIND_DEPLOYMENT"
+          fi
+          groq="$GROQ_SECRET"
+          if [ -z "$groq" ]; then
+            groq=$(printf '%s' "$COMBINED" | grep -oE 'gsk_[A-Za-z0-9]+' | head -n 1 || true)
+            [ -n "$groq" ] && echo "Groq key: taken from MITRA_MIND_DEPLOYMENT"
+          fi
+          if [ -z "$hf" ]; then
+            echo "::error::No Hugging Face token: add an HF_TOKEN secret (or an hf_ key in MITRA_MIND_DEPLOYMENT), then re-run."
+            exit 1
+          fi
+          echo "::add-mask::$hf"
+          echo "HF_TOKEN=$hf" >> "$GITHUB_ENV"
+          if [ -n "$groq" ]; then
+            echo "::add-mask::$groq"
+            echo "MITRAMIND_LLM_KEY=$groq" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No Groq key (GROQ_API_KEY, or a gsk_ key in MITRA_MIND_DEPLOYMENT): Mitra will use fixed replies."
+          fi
 
       - uses: actions/checkout@v4
 
