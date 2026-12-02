@@ -1,0 +1,35 @@
+# Render Blueprint: MitraMind's lite server on Render's free plan.
+# In the Render dashboard: New > Blueprint > pick this repo, paste the Groq key when asked, Deploy.
+# Every push to main redeploys it.
+#
+# Lite means no voice messages (Whisper) and no PyTorch cue models: they need more memory than a free
+# instance has. Chat (via Groq), check-ins, crisis alerts and the clinician dashboard all work.
+# A free service sleeps after 15 minutes without visitors (about a minute to wake), and its SQLite
+# database starts empty after every sleep, restart or redeploy.
+services:
+  - type: web
+    name: mitramind
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements-phase1.txt
+    startCommand: sh deploy/render/start.sh
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.18
+      - key: MITRAMIND_LLM_KEY
+        sync: false
+      - key: MITRAMIND_CHAT_LLM
+        value: openai:openai/gpt-oss-120b@https://api.groq.com/openai/v1
+      - key: MITRAMIND_LLM
+        value: openai:openai/gpt-oss-120b@https://api.groq.com/openai/v1
+      - key: MITRAMIND_NEURAL
+        value: "0"
+      - key: MITRAMIND_STT
+        value: none
+      - key: MITRAMIND_WARMUP
+        value: "0"
+      - key: MITRAMIND_ENV
+        value: dev
+      - key: WHATSAPP_APP_SECRET
+        generateValue: true

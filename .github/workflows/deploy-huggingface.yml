@@ -1,4 +1,6 @@
-# Deploys MitraMind to a free Hugging Face Space on every push to main (or by hand from the Actions tab).
+# Deploys MitraMind to a Hugging Face Space, by hand from the Actions tab (Run workflow).
+# Since late 2026 Hugging Face only runs Docker Spaces for PRO accounts, so this is not triggered on push;
+# the free deployment is Render (render.yaml). Use this if the account gets PRO or a paid Space.
 # Needs these repository secrets (Settings > Secrets and variables > Actions):
 #   HF_TOKEN       Hugging Face token with Write permission (required)
 #   GROQ_API_KEY   Groq API key for companion replies and pre-visit summaries
@@ -7,8 +9,6 @@
 name: Deploy to Hugging Face
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

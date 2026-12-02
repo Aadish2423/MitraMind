@@ -26,5 +26,5 @@ replies, and the database is wiped whenever the Space restarts. If you are in di
 
 Email isn't set up on this demo, so sign-up and password-reset codes are shown on screen.
 
-This Space is deployed from GitHub by `.github/workflows/deploy-huggingface.yml`: every push to `main`
-updates it. The Groq key and the optional superuser login come from that repository's Actions secrets.
+This Space is deployed from GitHub by running `.github/workflows/deploy-huggingface.yml` from the Actions
+tab. The Groq key and the optional superuser login come from that repository's Actions secrets.
